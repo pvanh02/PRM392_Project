@@ -155,7 +155,7 @@ class _AuthTabsPageState extends State<AuthTabsPage> {
               padding: const EdgeInsets.all(24.0),
               child: Container(
                 width: double.infinity,
-                maxWidth: 440,
+                constraints: const BoxConstraints(maxWidth: 440),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [

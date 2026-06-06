@@ -117,7 +117,7 @@ class _LoginPageState extends State<LoginPage> {
                   },
                   child: Container(
                     width: double.infinity,
-                    maxWidth: 440,
+                    constraints: const BoxConstraints(maxWidth: 440),
                     decoration: BoxDecoration(
                       color: Colors.white.withOpacity(0.65),
                       borderRadius: BorderRadius.circular(28),
@@ -145,7 +145,7 @@ class _LoginPageState extends State<LoginPage> {
                                 Container(
                                   width: 80,
                                   height: 80,
-                                  margin: const EdgeInsets.bottom: 16,
+                                  margin: const EdgeInsets.only(bottom: 16),
                                   decoration: BoxDecoration(
                                     borderRadius: BorderRadius.circular(20),
                                     boxShadow: [

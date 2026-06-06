@@ -26,6 +26,7 @@ class AppColors {
   // Content (On-colors)
   static const Color onPrimary = Color(0xFFFFFFFF);
   static const Color onSecondary = Color(0xFFFFFFFF);
+  static const Color onSecondaryContainer = Color(0xFF006F62);
   static const Color onTertiary = Color(0xFFFFFFFF);
   static const Color onBackground = Color(0xFF191C1D);
   static const Color onSurface = Color(0xFF191C1D);

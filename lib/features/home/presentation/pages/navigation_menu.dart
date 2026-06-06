@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import '../../../../core/theme/app_colors.dart';
+import 'package:project_prm/core/theme/app_colors.dart';
 import 'home_page.dart';
-import '../../bookmarks/presentation/pages/bookmarks_page.dart';
-import '../../profile/presentation/pages/profile_page.dart';
+import 'package:project_prm/features/bookmarks/presentation/pages/bookmarks_page.dart';
+import 'package:project_prm/features/profile/presentation/pages/profile_page.dart';
 
 class NavigationMenu extends StatefulWidget {
   const NavigationMenu({super.key});

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../bookmarks/presentation/providers/bookmark_provider.dart';
+import 'package:project_prm/core/theme/app_colors.dart';
+import 'package:project_prm/features/bookmarks/presentation/providers/bookmark_provider.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
