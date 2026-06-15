@@ -10,6 +10,7 @@ import 'features/bookmarks/presentation/providers/bookmark_provider.dart';
 import 'features/origami/presentation/pages/model_details_page.dart';
 import 'features/origami/presentation/pages/process_view_page.dart';
 import 'features/origami/presentation/pages/success_camera_page.dart';
+import 'features/recap/presentation/pages/recap_page.dart';
 
 void main() {
   runApp(
@@ -53,6 +54,8 @@ class FoldCraftApp extends StatelessWidget {
             return MaterialPageRoute(builder: (_) => const ProcessViewPage(), settings: settings);
           case '/success-camera':
             return MaterialPageRoute(builder: (_) => const SuccessCameraPage(), settings: settings);
+          case '/recap':
+            return MaterialPageRoute(builder: (_) => const RecapPage(), settings: settings);
           default:
             return MaterialPageRoute(
               builder: (_) => const Scaffold(

@@ -127,6 +127,14 @@ class ProfilePage extends StatelessWidget {
                 child: Column(
                   children: [
                     _buildSettingsTile(
+                      icon: Icons.auto_awesome,
+                      title: 'Nhìn lại hành trình',
+                      onTap: () {
+                        Navigator.pushNamed(context, '/recap');
+                      },
+                    ),
+                    _buildDivider(),
+                    _buildSettingsTile(
                       icon: Icons.history_edu,
                       title: 'Lịch sử gấp giấy',
                       onTap: () {},
