@@ -1,6 +1,17 @@
-@FoldCraft.API_HostAddress = http://localhost:5159
+@HostAddress = http://localhost:5159
 
-GET {{FoldCraft.API_HostAddress}}/weatherforecast/
+GET {{HostAddress}}/weatherforecast/
 Accept: application/json
 
-###
+### Lấy danh sách toàn bộ mẫu gấp giấy (Origami)
+GET {{HostAddress}}/api/origami
+Accept: application/json
+
+### Lấy thông tin chi tiết một mẫu gấp giấy cùng các bước gấp (ID = 1)
+GET {{HostAddress}}/api/origami/1
+Accept: application/json
+
+### Lấy thông tin kỷ niệm/hành trình (Recap) của người dùng (ID = 1)
+GET {{HostAddress}}/api/recap/user/1
+Accept: application/json
+

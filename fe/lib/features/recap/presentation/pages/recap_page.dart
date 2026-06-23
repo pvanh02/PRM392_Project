@@ -2,6 +2,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:project_prm/core/theme/app_colors.dart';
 
+import 'package:dio/dio.dart';
+import '../../../../core/network/api_client.dart';
+
 class RecapMemoryItem {
   final String month;
   final String title;
@@ -14,6 +17,15 @@ class RecapMemoryItem {
     required this.subtitle,
     required this.imageUrl,
   });
+
+  factory RecapMemoryItem.fromJson(Map<String, dynamic> json) {
+    return RecapMemoryItem(
+      month: json['month'] ?? 'Tháng ?',
+      title: json['title'] ?? '',
+      subtitle: json['description'] ?? '',
+      imageUrl: json['imageUrl'] ?? 'https://images.unsplash.com/photo-1572945281704-75228ae7f13b?auto=format&fit=crop&q=80&w=800',
+    );
+  }
 }
 
 class RecapPage extends StatefulWidget {
@@ -30,36 +42,13 @@ class _RecapPageState extends State<RecapPage> with SingleTickerProviderStateMix
   double _downloadProgress = 0.0;
   bool _isDownloading = false;
 
-  final List<RecapMemoryItem> _memories = const [
-    RecapMemoryItem(
-      month: 'Tháng 2',
-      title: 'Khởi đầu hành trình',
-      subtitle: 'Bạn đã hoàn thành Con Hạc Giấy đầu tiên của mình.',
-      imageUrl: 'https://images.unsplash.com/photo-1572945281704-75228ae7f13b?auto=format&fit=crop&q=80&w=800',
-    ),
-    RecapMemoryItem(
-      month: 'Tháng 4',
-      title: 'Sáng tạo không ngừng',
-      subtitle: 'Bạn đã hoàn thành 5 tác phẩm origami độc đáo trong tháng.',
-      imageUrl: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&q=80&w=800',
-    ),
-    RecapMemoryItem(
-      month: 'Tháng 7',
-      title: 'Chinh phục thử thách',
-      subtitle: 'Thực hiện thành công mẫu Rồng Giấy cấp độ khó.',
-      imageUrl: 'https://images.unsplash.com/photo-1605721911519-3dfeb3be25e7?auto=format&fit=crop&q=80&w=800',
-    ),
-    RecapMemoryItem(
-      month: 'Tháng 11',
-      title: 'Bậc thầy gấp giấy',
-      subtitle: 'Tổng cộng 20 tác phẩm tinh xảo được trưng bày.',
-      imageUrl: 'https://images.unsplash.com/photo-1550684848-fac1c5b4e853?auto=format&fit=crop&q=80&w=800',
-    ),
-  ];
+  List<RecapMemoryItem> _memories = [];
 
   @override
   void initState() {
     super.initState();
+    _fetchRecapData();
+
     _progressController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 4),
@@ -74,8 +63,24 @@ class _RecapPageState extends State<RecapPage> with SingleTickerProviderStateMix
         _nextStory();
       }
     });
+  }
 
-    _startPlay();
+  Future<void> _fetchRecapData() async {
+    try {
+      // Fetch recap for user 1 as a placeholder, later can be dynamic
+      final response = await ApiClient().dio.get('/recap/user/1');
+      if (response.statusCode == 200) {
+        final List<dynamic> data = response.data;
+        if (data.isNotEmpty) {
+          setState(() {
+            _memories = data.map((item) => RecapMemoryItem.fromJson(item)).toList();
+          });
+          _startPlay();
+        }
+      }
+    } on DioException catch (e) {
+      print("Lỗi tải dữ liệu Recap: \${e.message}");
+    }
   }
 
   @override
@@ -244,7 +249,9 @@ class _RecapPageState extends State<RecapPage> with SingleTickerProviderStateMix
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: SafeArea(
+      body: _memories.isEmpty 
+        ? const Center(child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary)))
+        : SafeArea(
         child: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -15,6 +15,14 @@ class _HomePageState extends State<HomePage> {
   String _selectedDifficulty = 'Tất cả';
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Provider.of<BookmarkProvider>(context, listen: false).fetchModels();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final bookmarkProvider = Provider.of<BookmarkProvider>(context);
@@ -187,7 +195,9 @@ class _HomePageState extends State<HomePage> {
 
             // Catalog Grid List
             Expanded(
-              child: filteredModels.isEmpty
+              child: bookmarkProvider.isLoading 
+                  ? const Center(child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary)))
+                  : filteredModels.isEmpty
                   ? Center(
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
