@@ -60,6 +60,41 @@ class AuthProvider extends ChangeNotifier {
     return false;
   }
 
+  Future<bool> register(String email, String username, String password) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final response = await ApiClient().dio.post(
+        '/auth/register',
+        data: {
+          'email': email,
+          'username': username,
+          'password': password,
+        },
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        _isLoading = false;
+        notifyListeners();
+        return true;
+      }
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 400) {
+        _errorMessage = e.response?.data['message'] ?? 'Đăng ký thất bại';
+      } else {
+        _errorMessage = 'Đã có lỗi xảy ra. Vui lòng thử lại.';
+      }
+    } catch (e) {
+      _errorMessage = 'Lỗi kết nối';
+    }
+
+    _isLoading = false;
+    notifyListeners();
+    return false;
+  }
+
   Future<void> logout() async {
     try {
       await ApiClient().dio.post('/auth/logout');

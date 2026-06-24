@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:project_prm/core/theme/app_colors.dart';
+import 'package:project_prm/core/network/api_client.dart';
 import 'package:project_prm/features/bookmarks/presentation/providers/bookmark_provider.dart';
 
 class SuccessCameraPage extends StatefulWidget {
@@ -36,17 +37,31 @@ class _SuccessCameraPageState extends State<SuccessCameraPage> with SingleTicker
     super.dispose();
   }
 
-  void _capturePhoto() {
+  void _capturePhoto(OrigamiModel model) async {
     setState(() {
       _showFlash = true;
     });
     
-    Future.delayed(const Duration(milliseconds: 150), () {
+    await Future.delayed(const Duration(milliseconds: 150));
+    
+    setState(() {
+      _showFlash = false;
+    });
+
+    try {
+      await ApiClient().dio.post('/usermemory', data: {
+        'origamiModelId': int.tryParse(model.id) ?? 0,
+        'imageUrl': model.imageUrl,
+      });
+    } catch (e) {
+      print("Error saving memory: $e");
+    }
+
+    if (mounted) {
       setState(() {
-        _showFlash = false;
         _photoCaptured = true;
       });
-    });
+    }
   }
 
   @override
@@ -184,7 +199,7 @@ class _SuccessCameraPageState extends State<SuccessCameraPage> with SingleTicker
                         
                         // Button: Capture Photo
                         InkWell(
-                          onTap: _capturePhoto,
+                          onTap: () => _capturePhoto(model),
                           borderRadius: BorderRadius.circular(16),
                           child: Container(
                             width: double.infinity,

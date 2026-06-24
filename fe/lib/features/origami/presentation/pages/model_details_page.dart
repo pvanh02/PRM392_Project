@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:project_prm/core/theme/app_colors.dart';
+import 'package:project_prm/core/network/api_client.dart';
 import 'package:project_prm/features/bookmarks/presentation/providers/bookmark_provider.dart';
 
 class ModelDetailsPage extends StatelessWidget {
@@ -240,39 +241,67 @@ class ModelDetailsPage extends StatelessWidget {
                   const Spacer(),
 
                   // Start button CTA
-                  InkWell(
-                    onTap: () {
-                      Navigator.of(context).pushNamed('/process-view', arguments: model);
-                    },
-                    borderRadius: BorderRadius.circular(16),
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: 18),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [AppColors.secondary, AppColors.primary],
-                          begin: Alignment.centerLeft,
-                          end: Alignment.centerRight,
-                        ),
+                  StatefulBuilder(
+                    builder: (context, setState) {
+                      bool _isFetching = false;
+                      return InkWell(
+                        onTap: _isFetching ? null : () async {
+                          setState(() { _isFetching = true; });
+                          try {
+                            // Fetch detailed model with steps
+                            final response = await ApiClient().dio.get('/origami/${model.id}');
+                            if (response.statusCode == 200) {
+                              final detailedModel = OrigamiModel.fromJson(response.data);
+                              if (context.mounted) {
+                                Navigator.of(context).pushNamed('/process-view', arguments: detailedModel);
+                              }
+                            }
+                          } catch (e) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('Lỗi tải dữ liệu hướng dẫn gấp'))
+                              );
+                            }
+                          } finally {
+                            setState(() { _isFetching = false; });
+                          }
+                        },
                         borderRadius: BorderRadius.circular(16),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.primary.withOpacity(0.12),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
-                          )
-                        ],
-                      ),
-                      alignment: Alignment.center,
-                      child: const Text(
-                        'Bắt đầu gấp ngay',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(vertical: 18),
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [AppColors.secondary, AppColors.primary],
+                              begin: Alignment.centerLeft,
+                              end: Alignment.centerRight,
+                            ),
+                            borderRadius: BorderRadius.circular(16),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppColors.primary.withOpacity(0.12),
+                                blurRadius: 10,
+                                offset: const Offset(0, 4),
+                              )
+                            ],
+                          ),
+                          alignment: Alignment.center,
+                          child: _isFetching 
+                            ? const SizedBox(
+                                height: 24, width: 24, 
+                                child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)
+                              )
+                            : const Text(
+                                'Bắt đầu gấp ngay',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                         ),
-                      ),
-                    ),
+                      );
+                    }
                   ),
                 ],
               ),

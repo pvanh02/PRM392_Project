@@ -2,11 +2,15 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using FoldCraft.API.Data;
 using FoldCraft.API.Models;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
+using FoldCraft.API.Helpers;
 
 namespace FoldCraft.API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class RecapController : ControllerBase
 {
     private readonly AppDbContext _context;
@@ -16,15 +20,13 @@ public class RecapController : ControllerBase
         _context = context;
     }
 
-    // GET: api/recap/user/1
-    [HttpGet("user/{userId}")]
-    public async Task<ActionResult<IEnumerable<UserMemory>>> GetUserMemories(int userId)
+    [HttpGet("my-recap")]
+    public async Task<ActionResult<IEnumerable<UserMemory>>> GetMyMemories()
     {
-        // Kiểm tra xem User có tồn tại không
-        var userExists = await _context.Users.AnyAsync(u => u.Id == userId);
-        if (!userExists)
+        var userIdStr = User.FindFirstValue("UserId");
+        if (string.IsNullOrEmpty(userIdStr) || !int.TryParse(userIdStr, out var userId))
         {
-            return NotFound(new { message = $"Người dùng với ID {userId} không tồn tại." });
+            return Unauthorized();
         }
 
         var memories = await _context.UserMemories
@@ -32,6 +34,15 @@ public class RecapController : ControllerBase
             .Where(m => m.UserId == userId)
             .OrderBy(m => m.CreatedAt)
             .ToListAsync();
+
+        var host = $"{Request.Scheme}://{Request.Host}";
+        foreach (var memory in memories)
+        {
+            if (memory.OrigamiModel != null)
+            {
+                memory.OrigamiModel.ResolveImageUrls(host);
+            }
+        }
 
         return memories;
     }

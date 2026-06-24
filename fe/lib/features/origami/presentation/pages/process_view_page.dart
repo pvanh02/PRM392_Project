@@ -2,18 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:project_prm/core/theme/app_colors.dart';
 import 'package:project_prm/features/bookmarks/presentation/providers/bookmark_provider.dart';
 
-class FoldingStep {
-  final int stepNumber;
-  final String description;
-  final String imageUrl;
-
-  FoldingStep({
-    required this.stepNumber,
-    required this.description,
-    required this.imageUrl,
-  });
-}
-
 class ProcessViewPage extends StatefulWidget {
   const ProcessViewPage({super.key});
 
@@ -25,36 +13,8 @@ class _ProcessViewPageState extends State<ProcessViewPage> {
   int _currentStepIndex = 0;
   bool _isPlayingVideo = false;
 
-  final List<FoldingStep> _mockSteps = [
-    FoldingStep(
-      stepNumber: 1,
-      description: 'Bắt đầu với một tờ giấy vuông màu. Gấp đôi tờ giấy theo chiều dọc và chiều ngang để tạo hai nếp gấp giao nhau ở trung tâm, sau đó mở phẳng giấy ra.',
-      imageUrl: 'https://images.unsplash.com/photo-1559982907-fb5782928507?q=80&w=400&auto=format&fit=crop',
-    ),
-    FoldingStep(
-      stepNumber: 2,
-      description: 'Lật ngược tờ giấy sang mặt trắng. Gấp chéo tờ giấy ở cả hai góc đối diện nhau tạo thành hình chữ X, rồi tiếp tục mở phẳng tờ giấy ra.',
-      imageUrl: 'https://images.unsplash.com/photo-1605721911519-3dfeb3be25e7?q=80&w=400&auto=format&fit=crop',
-    ),
-    FoldingStep(
-      stepNumber: 3,
-      description: 'Đưa các góc của tờ giấy chụm lại với nhau dọc theo các nếp gấp đã tạo. Ép phẳng giấy xuống để tạo thành một hình vuông nhỏ hơn (Cấu trúc Square Base).',
-      imageUrl: 'https://images.unsplash.com/photo-1544816155-12df9643f363?q=80&w=400&auto=format&fit=crop',
-    ),
-    FoldingStep(
-      stepNumber: 4,
-      description: 'Gấp hai mép bên của hình vuông vào đường nếp gấp trung tâm ở lớp trên cùng. Tiếp tục gấp phần chóp tam giác phía trên xuống.',
-      imageUrl: 'https://images.unsplash.com/photo-1518770660439-4636190af475?q=80&w=400&auto=format&fit=crop',
-    ),
-    FoldingStep(
-      stepNumber: 5,
-      description: 'Mở hai mép vừa gấp ra, kéo lớp giấy trên cùng từ dưới lên và ấn phẳng theo các nếp gấp cũ để tạo thành hình thoi dài (Cấu trúc Petal Fold). Lặp lại tương tự ở mặt sau.',
-      imageUrl: 'https://images.unsplash.com/photo-1516259762381-22954d7d3ad2?q=80&w=400&auto=format&fit=crop',
-    ),
-  ];
-
-  void _onNextStep(OrigamiModel model) {
-    if (_currentStepIndex < _mockSteps.length - 1) {
+  void _onNextStep(OrigamiModel model, List<FoldingStep> steps) {
+    if (_currentStepIndex < steps.length - 1) {
       setState(() {
         _currentStepIndex++;
         _isPlayingVideo = false;
@@ -79,8 +39,16 @@ class _ProcessViewPageState extends State<ProcessViewPage> {
     final textTheme = Theme.of(context).textTheme;
     final model = ModalRoute.of(context)!.settings.arguments as OrigamiModel;
 
-    final step = _mockSteps[_currentStepIndex];
-    final double progress = (_currentStepIndex + 1) / _mockSteps.length;
+    final steps = model.foldingSteps ?? [];
+    if (steps.isEmpty) {
+      return Scaffold(
+        appBar: AppBar(title: Text(model.title)),
+        body: const Center(child: Text('Không có hướng dẫn chi tiết cho mẫu này.')),
+      );
+    }
+
+    final step = steps[_currentStepIndex];
+    final double progress = (_currentStepIndex + 1) / steps.length;
 
     return Scaffold(
       appBar: AppBar(
@@ -140,7 +108,7 @@ class _ProcessViewPageState extends State<ProcessViewPage> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'Bước ${_currentStepIndex + 1} / ${_mockSteps.length}',
+                        'Bước ${_currentStepIndex + 1} / ${steps.length}',
                         style: const TextStyle(
                           fontFamily: 'Outfit',
                           fontWeight: FontWeight.bold,
@@ -220,7 +188,7 @@ class _ProcessViewPageState extends State<ProcessViewPage> {
                                   ),
                                 )
                               : Image.network(
-                                  step.imageUrl,
+                                  step.imageUrl ?? 'https://images.unsplash.com/photo-1559982907-fb5782928507',
                                   key: ValueKey(step.stepNumber),
                                   fit: BoxFit.cover,
                                   width: double.infinity,
@@ -231,7 +199,7 @@ class _ProcessViewPageState extends State<ProcessViewPage> {
                       ),
                       
                       // Floating Action Button overlay for play
-                      if (!_isPlayingVideo)
+                      if (!_isPlayingVideo && step.videoUrl != null)
                         Positioned(
                           child: InkWell(
                             onTap: () {
@@ -317,7 +285,7 @@ class _ProcessViewPageState extends State<ProcessViewPage> {
                   // Next / Complete Button
                   Expanded(
                     child: InkWell(
-                      onTap: () => _onNextStep(model),
+                      onTap: () => _onNextStep(model, steps),
                       borderRadius: BorderRadius.circular(16),
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 16),
@@ -341,7 +309,7 @@ class _ProcessViewPageState extends State<ProcessViewPage> {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
-                              _currentStepIndex == _mockSteps.length - 1 ? 'Hoàn thành' : 'Tiếp tục',
+                              _currentStepIndex == steps.length - 1 ? 'Hoàn thành' : 'Tiếp tục',
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 16,
@@ -351,7 +319,7 @@ class _ProcessViewPageState extends State<ProcessViewPage> {
                             ),
                             const SizedBox(width: 8),
                             Icon(
-                              _currentStepIndex == _mockSteps.length - 1 ? Icons.check : Icons.arrow_forward,
+                              _currentStepIndex == steps.length - 1 ? Icons.check : Icons.arrow_forward,
                               size: 20,
                               color: Colors.white,
                             ),

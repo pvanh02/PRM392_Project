@@ -19,11 +19,23 @@ class RecapMemoryItem {
   });
 
   factory RecapMemoryItem.fromJson(Map<String, dynamic> json) {
+    String monthStr = 'Tháng ?';
+    if (json['createdAt'] != null) {
+      try {
+        DateTime date = DateTime.parse(json['createdAt']);
+        monthStr = 'Tháng ${date.month}';
+      } catch (e) {
+        // ignore
+      }
+    }
+    
+    final origami = json['origamiModel'] as Map<String, dynamic>?;
+    
     return RecapMemoryItem(
-      month: json['month'] ?? 'Tháng ?',
-      title: json['title'] ?? '',
-      subtitle: json['description'] ?? '',
-      imageUrl: json['imageUrl'] ?? 'https://images.unsplash.com/photo-1572945281704-75228ae7f13b?auto=format&fit=crop&q=80&w=800',
+      month: monthStr,
+      title: origami?['title'] ?? json['title'] ?? 'Tác phẩm',
+      subtitle: origami?['difficulty'] != null ? 'Độ khó: ${origami!['difficulty']}' : (json['description'] ?? 'Tác phẩm gấp giấy'),
+      imageUrl: json['imageUrl'] ?? origami?['imageUrl'] ?? 'https://images.unsplash.com/photo-1572945281704-75228ae7f13b?auto=format&fit=crop&q=80&w=800',
     );
   }
 }
@@ -67,8 +79,8 @@ class _RecapPageState extends State<RecapPage> with SingleTickerProviderStateMix
 
   Future<void> _fetchRecapData() async {
     try {
-      // Fetch recap for user 1 as a placeholder, later can be dynamic
-      final response = await ApiClient().dio.get('/recap/user/1');
+      // Fetch recap for the current user
+      final response = await ApiClient().dio.get('/recap/my-recap');
       if (response.statusCode == 200) {
         final List<dynamic> data = response.data;
         if (data.isNotEmpty) {

@@ -1,6 +1,8 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../providers/auth_provider.dart';
 
 class AuthTabsPage extends StatefulWidget {
   final String initialTab; // 'register' or 'forgot'
@@ -49,16 +51,34 @@ class _AuthTabsPageState extends State<AuthTabsPage> {
     });
   }
 
-  void _handleRegister() {
+  void _handleRegister() async {
     if (_registerFormKey.currentState!.validate()) {
-      // Mock registration success
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Đăng ký tài khoản thành công!'),
-          backgroundColor: AppColors.success,
-        ),
+      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      final success = await authProvider.register(
+        _regEmailController.text,
+        _regUsernameController.text,
+        _regPasswordController.text,
       );
-      Navigator.of(context).pushReplacementNamed('/login');
+
+      if (success) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Đăng ký tài khoản thành công! Vui lòng đăng nhập.'),
+            backgroundColor: AppColors.success,
+          ),
+        );
+        _switchTab('register'); // in case we want to stay
+        Navigator.of(context).pushReplacementNamed('/login');
+      } else {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(authProvider.errorMessage ?? 'Đăng ký thất bại'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
     }
   }
 
@@ -398,37 +418,47 @@ class _AuthTabsPageState extends State<AuthTabsPage> {
           const SizedBox(height: 24),
 
           // Register Submit Button
-          InkWell(
-            onTap: _handleRegister,
-            borderRadius: BorderRadius.circular(12),
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [AppColors.secondary, AppColors.primary],
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
-                ),
+          Consumer<AuthProvider>(
+            builder: (context, authProvider, child) {
+              return InkWell(
+                onTap: authProvider.isLoading ? null : _handleRegister,
                 borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.primary.withOpacity(0.12),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  )
-                ],
-              ),
-              alignment: Alignment.center,
-              child: const Text(
-                'Đăng ký',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [AppColors.secondary, AppColors.primary],
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.primary.withOpacity(0.12),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      )
+                    ],
+                  ),
+                  alignment: Alignment.center,
+                  child: authProvider.isLoading 
+                    ? const SizedBox(
+                        height: 24, 
+                        width: 24, 
+                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)
+                      )
+                    : const Text(
+                        'Đăng ký',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                 ),
-              ),
-            ),
+              );
+            }
           ),
           const SizedBox(height: 24),
 

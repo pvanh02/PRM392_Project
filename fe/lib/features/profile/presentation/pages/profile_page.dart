@@ -1,8 +1,43 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:project_prm/core/theme/app_colors.dart';
+import 'package:project_prm/core/network/api_client.dart';
+import 'package:project_prm/features/auth/presentation/providers/auth_provider.dart';
 
-class ProfilePage extends StatelessWidget {
+class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
+
+  @override
+  State<ProfilePage> createState() => _ProfilePageState();
+}
+
+class _ProfilePageState extends State<ProfilePage> {
+  Map<String, dynamic>? _userData;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchUserData();
+  }
+
+  Future<void> _fetchUserData() async {
+    try {
+      final response = await ApiClient().dio.get('/user/me');
+      if (mounted) {
+        setState(() {
+          _userData = response.data;
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +63,9 @@ class ProfilePage extends StatelessWidget {
         ],
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
+        child: _isLoading 
+            ? const Center(child: CircularProgressIndicator())
+            : SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -46,7 +83,7 @@ class ProfilePage extends StatelessWidget {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'Nguyễn Văn A',
+                      _userData?['username'] ?? 'Người dùng',
                       style: textTheme.headlineMedium?.copyWith(
                         fontSize: 22,
                         fontWeight: FontWeight.bold,
@@ -55,7 +92,7 @@ class ProfilePage extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'vana@gmail.com',
+                      _userData?['email'] ?? '',
                       style: textTheme.bodyMedium?.copyWith(
                         color: AppColors.onSurfaceVariant,
                       ),
@@ -171,9 +208,12 @@ class ProfilePage extends StatelessWidget {
                                 child: const Text('Hủy'),
                               ),
                               TextButton(
-                                onPressed: () {
+                                onPressed: () async {
                                   Navigator.pop(c);
-                                  Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
+                                  await Provider.of<AuthProvider>(context, listen: false).logout();
+                                  if (mounted) {
+                                    Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
+                                  }
                                 },
                                 child: const Text('Đăng xuất', style: TextStyle(color: AppColors.error)),
                               ),

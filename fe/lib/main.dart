@@ -11,11 +11,13 @@ import 'features/origami/presentation/pages/model_details_page.dart';
 import 'features/origami/presentation/pages/process_view_page.dart';
 import 'features/origami/presentation/pages/success_camera_page.dart';
 import 'features/recap/presentation/pages/recap_page.dart';
+import 'features/auth/presentation/providers/auth_provider.dart';
 
 void main() {
   runApp(
     MultiProvider(
       providers: [
+        ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => BookmarkProvider()),
       ],
       child: const FoldCraftApp(),

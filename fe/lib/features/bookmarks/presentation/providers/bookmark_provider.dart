@@ -91,20 +91,48 @@ class BookmarkProvider extends ChangeNotifier {
         final List<dynamic> data = response.data;
         _allModels = data.map((item) => OrigamiModel.fromJson(item)).toList();
       }
+
+      // Lấy danh sách Bookmark
+      final bookmarkRes = await ApiClient().dio.get('/bookmark');
+      if (bookmarkRes.statusCode == 200) {
+        final List<dynamic> bIds = bookmarkRes.data;
+        _bookmarkedIds.clear();
+        _bookmarkedIds.addAll(bIds.map((e) => e.toString()));
+      }
     } on DioException catch (e) {
-      print("Error fetching origami models: \${e.message}");
+      print("Error fetching models/bookmarks: ${e.message}");
     } finally {
       _isLoading = false;
       notifyListeners();
     }
   }
 
-  void toggleBookmark(String id) {
-    if (_bookmarkedIds.contains(id)) {
-      _bookmarkedIds.remove(id);
-    } else {
+  Future<void> toggleBookmark(String id) async {
+    final bool isAdding = !_bookmarkedIds.contains(id);
+
+    // Optimistic UI Update
+    if (isAdding) {
       _bookmarkedIds.add(id);
+    } else {
+      _bookmarkedIds.remove(id);
     }
     notifyListeners();
+
+    try {
+      if (isAdding) {
+        await ApiClient().dio.post('/bookmark/$id');
+      } else {
+        await ApiClient().dio.delete('/bookmark/$id');
+      }
+    } catch (e) {
+      // Revert if API fails
+      if (isAdding) {
+        _bookmarkedIds.remove(id);
+      } else {
+        _bookmarkedIds.add(id);
+      }
+      notifyListeners();
+      print("Bookmark Error: $e");
+    }
   }
 }

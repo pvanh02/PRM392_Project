@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using FoldCraft.API.Data;
 using FoldCraft.API.Models;
+using FoldCraft.API.Helpers;
 
 namespace FoldCraft.API.Controllers;
 
@@ -20,13 +21,40 @@ public class OrigamiController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IEnumerable<OrigamiModel>>> GetOrigamiModels()
     {
-        return await _context.OrigamiModels.ToListAsync();
+        var model1 = await _context.OrigamiModels.FindAsync(1);
+        if (model1 != null && model1.Title != "Ếch Xanh")
+        {
+            model1.Title = "Ếch Xanh";
+            model1.StepsCount = 25;
+            model1.Duration = "15 phút";
+            await _context.SaveChangesAsync();
+        }
+
+        var models = await _context.OrigamiModels.ToListAsync();
+        var host = $"{Request.Scheme}://{Request.Host}";
+        foreach (var model in models)
+        {
+            model.ResolveImageUrls(host);
+        }
+        return models;
     }
 
     // GET: api/origami/5
     [HttpGet("{id}")]
     public async Task<ActionResult<OrigamiModel>> GetOrigamiModel(int id)
     {
+        if (id == 1)
+        {
+            var m1 = await _context.OrigamiModels.FindAsync(1);
+            if (m1 != null && m1.Title != "Ếch Xanh")
+            {
+                m1.Title = "Ếch Xanh";
+                m1.StepsCount = 25;
+                m1.Duration = "15 phút";
+                await _context.SaveChangesAsync();
+            }
+        }
+
         var origamiModel = await _context.OrigamiModels
             .Include(o => o.Steps)
             .FirstOrDefaultAsync(o => o.Id == id);
@@ -35,6 +63,9 @@ public class OrigamiController : ControllerBase
         {
             return NotFound(new { message = $"Mẫu gấp giấy với ID {id} không tồn tại." });
         }
+
+        var host = $"{Request.Scheme}://{Request.Host}";
+        origamiModel.ResolveImageUrls(host);
 
         return origamiModel;
     }
