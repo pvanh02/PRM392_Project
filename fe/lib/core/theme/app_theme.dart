@@ -20,7 +20,6 @@ class AppTheme {
         onPrimary: AppColors.onPrimary,
         onSecondary: AppColors.onSecondary,
         onSurface: AppColors.onSurface,
-        onBackground: AppColors.onBackground,
         errorContainer: AppColors.errorContainer,
         onError: AppColors.onError,
         onErrorContainer: AppColors.onErrorContainer,

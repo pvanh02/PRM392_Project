@@ -5,17 +5,33 @@ import 'package:project_prm/core/theme/app_colors.dart';
 import 'package:dio/dio.dart';
 import '../../../../core/network/api_client.dart';
 
+import 'dart:convert';
+
 class RecapMemoryItem {
+  final int id;
   final String month;
   final String title;
   final String subtitle;
-  final String imageUrl;
+  final List<String> imageUrls;
+  final int likesCount;
+  final int heartsCount;
+  final int sadsCount;
+  final int hahasCount;
+  final bool isPublic;
+  final Map<String, dynamic>? user;
 
   const RecapMemoryItem({
+    required this.id,
     required this.month,
     required this.title,
     required this.subtitle,
-    required this.imageUrl,
+    required this.imageUrls,
+    this.likesCount = 0,
+    this.heartsCount = 0,
+    this.sadsCount = 0,
+    this.hahasCount = 0,
+    this.isPublic = false,
+    this.user,
   });
 
   factory RecapMemoryItem.fromJson(Map<String, dynamic> json) {
@@ -31,11 +47,37 @@ class RecapMemoryItem {
     
     final origami = json['origamiModel'] as Map<String, dynamic>?;
     
+    List<String> parsedUrls = [];
+    String? rawImg = json['imageUrl'] ?? origami?['imageUrl'];
+    if (rawImg != null && rawImg.isNotEmpty) {
+      if (rawImg.startsWith('[')) {
+        try {
+          final List<dynamic> decoded = jsonDecode(rawImg);
+          parsedUrls = decoded.map((e) => e.toString()).toList();
+        } catch (_) {
+          parsedUrls = [rawImg];
+        }
+      } else {
+        parsedUrls = [rawImg];
+      }
+    }
+
+    if (parsedUrls.isEmpty) {
+      parsedUrls = ['https://images.unsplash.com/photo-1572945281704-75228ae7f13b?auto=format&fit=crop&q=80&w=800'];
+    }
+
     return RecapMemoryItem(
+      id: json['id'] ?? 0,
       month: monthStr,
       title: origami?['title'] ?? json['title'] ?? 'Tác phẩm',
       subtitle: origami?['difficulty'] != null ? 'Độ khó: ${origami!['difficulty']}' : (json['description'] ?? 'Tác phẩm gấp giấy'),
-      imageUrl: json['imageUrl'] ?? origami?['imageUrl'] ?? 'https://images.unsplash.com/photo-1572945281704-75228ae7f13b?auto=format&fit=crop&q=80&w=800',
+      imageUrls: parsedUrls,
+      likesCount: json['likesCount'] ?? 0,
+      heartsCount: json['heartsCount'] ?? 0,
+      sadsCount: json['sadsCount'] ?? 0,
+      hahasCount: json['hahasCount'] ?? 0,
+      isPublic: json['isPublic'] ?? false,
+      user: json['user'] as Map<String, dynamic>?,
     );
   }
 }
@@ -237,14 +279,30 @@ class _RecapPageState extends State<RecapPage> with SingleTickerProviderStateMix
               backgroundColor: AppColors.primaryContainer,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             ),
-            onPressed: () {
-              Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Đang mở liên kết chia sẻ...'),
-                  backgroundColor: AppColors.primaryContainer,
-                ),
-              );
+            onPressed: () async {
+              final scaffoldMessenger = ScaffoldMessenger.of(context);
+              final navigator = Navigator.of(context);
+              navigator.pop();
+              try {
+                await ApiClient().dio.post('/recap/share');
+                if (mounted) {
+                  scaffoldMessenger.showSnackBar(
+                    const SnackBar(
+                      content: Text('Đã chia sẻ thành quả của bạn lên cộng đồng!'),
+                      backgroundColor: AppColors.success,
+                    ),
+                  );
+                }
+              } catch (e) {
+                if (mounted) {
+                  scaffoldMessenger.showSnackBar(
+                    const SnackBar(
+                      content: Text('Có lỗi xảy ra khi chia sẻ.'),
+                      backgroundColor: Colors.red,
+                    ),
+                  );
+                }
+              }
               _resumePlay();
             },
             child: const Text('Chia sẻ ngay', style: TextStyle(color: Colors.white)),
@@ -346,7 +404,7 @@ class _RecapPageState extends State<RecapPage> with SingleTickerProviderStateMix
                                 Transform.scale(
                                   scale: 1.0 + (_progressController.value * 0.12),
                                   child: Image.network(
-                                    _memories[_currentIndex].imageUrl,
+                                    _memories[_currentIndex].imageUrls[(_progressController.value * _memories[_currentIndex].imageUrls.length).floor().clamp(0, _memories[_currentIndex].imageUrls.length - 1)],
                                     fit: BoxFit.cover,
                                     loadingBuilder: (context, child, progress) {
                                       if (progress == null) return child;
@@ -495,11 +553,12 @@ class _RecapPageState extends State<RecapPage> with SingleTickerProviderStateMix
               // Bento Style Grid
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20.0),
-                child: Row(
-                  children: [
-                    Expanded(
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
                       child: Container(
-                        height: 120,
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
                           color: AppColors.surfaceContainerLowest,
@@ -513,11 +572,11 @@ class _RecapPageState extends State<RecapPage> with SingleTickerProviderStateMix
                             ),
                           ],
                         ),
-                        child: const Column(
+                        child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Icon(Icons.auto_awesome, color: AppColors.primary, size: 28),
-                            SizedBox(height: 8),
+                            const SizedBox(height: 8),
                             Text(
                               '42',
                               style: TextStyle(
@@ -542,7 +601,6 @@ class _RecapPageState extends State<RecapPage> with SingleTickerProviderStateMix
                     const SizedBox(width: 16),
                     Expanded(
                       child: Container(
-                        height: 120,
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
                           color: AppColors.surfaceContainerLowest,
@@ -556,11 +614,11 @@ class _RecapPageState extends State<RecapPage> with SingleTickerProviderStateMix
                             ),
                           ],
                         ),
-                        child: const Column(
+                        child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Icon(Icons.timer_outlined, color: AppColors.secondary, size: 28),
-                            SizedBox(height: 8),
+                            const SizedBox(height: 8),
                             Text(
                               '128h',
                               style: TextStyle(
@@ -585,6 +643,7 @@ class _RecapPageState extends State<RecapPage> with SingleTickerProviderStateMix
                   ],
                 ),
               ),
+            ),
 
               const SizedBox(height: 20),
 
@@ -617,24 +676,23 @@ class _RecapPageState extends State<RecapPage> with SingleTickerProviderStateMix
                           color: AppColors.primary,
                         ),
                       ),
-                      const SizedBox(height: 16),
-                      _buildMilestoneRow(
-                        month: 'Tháng 2',
-                        detail: 'Mẫu đầu tiên: Con Hạc Giấy',
-                        dotColor: AppColors.primary,
-                        isFirst: true,
-                      ),
-                      _buildMilestoneRow(
-                        month: 'Tháng 7',
-                        detail: 'Chinh phục Mẫu Khó: Rồng Giấy',
-                        dotColor: AppColors.secondary,
-                      ),
-                      _buildMilestoneRow(
-                        month: 'Tháng 11',
-                        detail: 'Bậc Thầy Xếp Giấy: 20 tác phẩm',
-                        dotColor: AppColors.warning,
-                        isLast: true,
-                      ),
+                      if (_memories.isEmpty)
+                        const Text('Chưa có hành trình nào được ghi lại', style: TextStyle(fontFamily: 'Outfit', color: AppColors.onSurfaceVariant))
+                      else
+                        ...List.generate(_memories.length > 3 ? 3 : _memories.length, (index) {
+                          final mem = _memories[index];
+                          final isFirst = index == 0;
+                          final isLast = index == (_memories.length > 3 ? 2 : _memories.length - 1);
+                          final colors = [AppColors.primary, AppColors.secondary, AppColors.warning];
+                          final color = colors[index % colors.length];
+                          return _buildMilestoneRow(
+                            month: mem.month,
+                            detail: mem.title,
+                            dotColor: color,
+                            isFirst: isFirst,
+                            isLast: isLast,
+                          );
+                        }),
                     ],
                   ),
                 ),
@@ -704,6 +762,7 @@ class _RecapPageState extends State<RecapPage> with SingleTickerProviderStateMix
       ),
     );
   }
+  
 
   Widget _buildMilestoneRow({
     required String month,

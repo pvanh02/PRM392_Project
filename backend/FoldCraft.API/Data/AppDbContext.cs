@@ -14,6 +14,7 @@ public class AppDbContext : DbContext
     public DbSet<FoldingStep> FoldingSteps { get; set; }
     public DbSet<Bookmark> Bookmarks { get; set; }
     public DbSet<UserMemory> UserMemories { get; set; }
+    public DbSet<MemoryReaction> MemoryReactions { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -53,5 +54,19 @@ public class AppDbContext : DbContext
             .HasOne(f => f.OrigamiModel)
             .WithMany(o => o.Steps)
             .HasForeignKey(f => f.ModelId);
+
+        // MemoryReaction - UserMemory (Many-to-One)
+        modelBuilder.Entity<MemoryReaction>()
+            .HasOne(mr => mr.UserMemory)
+            .WithMany() // Can add collection to UserMemory if needed, omitted for simplicity
+            .HasForeignKey(mr => mr.MemoryId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // MemoryReaction - User (Many-to-One)
+        modelBuilder.Entity<MemoryReaction>()
+            .HasOne(mr => mr.User)
+            .WithMany()
+            .HasForeignKey(mr => mr.UserId)
+            .OnDelete(DeleteBehavior.NoAction);
     }
 }

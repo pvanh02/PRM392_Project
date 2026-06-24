@@ -14,6 +14,7 @@ class SuccessCameraPage extends StatefulWidget {
 class _SuccessCameraPageState extends State<SuccessCameraPage> with SingleTickerProviderStateMixin {
   bool _photoCaptured = false;
   bool _showFlash = false;
+  final List<String> _capturedImages = [];
   
   late AnimationController _pulseController;
   late Animation<double> _pulseAnimation;
@@ -46,12 +47,17 @@ class _SuccessCameraPageState extends State<SuccessCameraPage> with SingleTicker
     
     setState(() {
       _showFlash = false;
+      // Simulate taking a different photo each time by adding a unique query param
+      _capturedImages.add('${model.imageUrl}?seq=${_capturedImages.length}');
     });
+  }
 
+  Future<void> _saveSequence(OrigamiModel model) async {
+    if (_capturedImages.isEmpty) return;
     try {
       await ApiClient().dio.post('/usermemory', data: {
         'origamiModelId': int.tryParse(model.id) ?? 0,
-        'imageUrl': model.imageUrl,
+        'imageUrls': _capturedImages,
       });
     } catch (e) {
       print("Error saving memory: $e");
@@ -231,6 +237,38 @@ class _SuccessCameraPageState extends State<SuccessCameraPage> with SingleTicker
                             ),
                           ),
                         ),
+                        if (_capturedImages.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          InkWell(
+                            onTap: () => _saveSequence(model),
+                            borderRadius: BorderRadius.circular(16),
+                            child: Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              decoration: BoxDecoration(
+                                color: AppColors.primaryContainer,
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              alignment: Alignment.center,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Icon(Icons.save, color: Colors.white),
+                                  const SizedBox(width: 10),
+                                  Text(
+                                    'Hoàn thành & Lưu (${_capturedImages.length} ảnh)',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                      fontFamily: 'Outfit',
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
                       ] else ...[
                         // After photo captured, show options
                         const Icon(

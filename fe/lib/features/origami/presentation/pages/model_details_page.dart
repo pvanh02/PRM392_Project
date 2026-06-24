@@ -109,6 +109,11 @@ class ModelDetailsPage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                   // Title and Difficulty row
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -238,8 +243,12 @@ class ModelDetailsPage extends StatelessWidget {
                     ],
                   ),
                   
-                  const Spacer(),
-
+                        ],
+                      ),
+                    ),
+                  ),
+                  
+                  const SizedBox(height: 16),
                   // Start button CTA
                   StatefulBuilder(
                     builder: (context, setState) {

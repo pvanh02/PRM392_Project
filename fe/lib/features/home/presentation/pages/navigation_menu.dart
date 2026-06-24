@@ -4,6 +4,8 @@ import 'home_page.dart';
 import 'package:project_prm/features/bookmarks/presentation/pages/bookmarks_page.dart';
 import 'package:project_prm/features/profile/presentation/pages/profile_page.dart';
 
+import 'package:project_prm/features/recap/presentation/pages/community_page.dart';
+
 class NavigationMenu extends StatefulWidget {
   const NavigationMenu({super.key});
 
@@ -17,6 +19,7 @@ class _NavigationMenuState extends State<NavigationMenu> {
   final List<Widget> _pages = const [
     HomePage(),
     BookmarksPage(),
+    CommunityPage(),
     ProfilePage(),
   ];
 
@@ -75,6 +78,11 @@ class _NavigationMenuState extends State<NavigationMenu> {
                   icon: Icon(Icons.bookmark_outline),
                   activeIcon: Icon(Icons.bookmark),
                   label: 'Đã lưu',
+                ),
+                BottomNavigationBarItem(
+                  icon: Icon(Icons.people_outline),
+                  activeIcon: Icon(Icons.people),
+                  label: 'Cộng đồng',
                 ),
                 BottomNavigationBarItem(
                   icon: Icon(Icons.person_outline),

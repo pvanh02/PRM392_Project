@@ -157,6 +157,8 @@ public class DbSeedController : ControllerBase
 
         // 4. Force update Model 1 to Ếch Xanh and correct StepsCount using Raw SQL
         await _context.Database.ExecuteSqlRawAsync("UPDATE OrigamiModels SET Title = N'Ếch Xanh', Duration = N'15 phút', StepsCount = 25 WHERE Id = 1");
+        await _context.Database.ExecuteSqlRawAsync("UPDATE OrigamiModels SET Title = N'Animal Puppets', StepsCount = 14 WHERE Id = 2");
+        await _context.Database.ExecuteSqlRawAsync("UPDATE OrigamiModels SET Title = N'Origami Bird', StepsCount = 14 WHERE Id = 3");
 
         return Ok(new
         {

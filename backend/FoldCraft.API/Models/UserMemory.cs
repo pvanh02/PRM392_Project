@@ -27,6 +27,16 @@ public class UserMemory
     [Required]
     public string ImageUrl { get; set; } = string.Empty;
 
+    public bool IsPublic { get; set; } = false;
+
+    public int LikesCount { get; set; } = 0;
+
+    public int HeartsCount { get; set; } = 0;
+
+    public int SadsCount { get; set; } = 0;
+
+    public int HahasCount { get; set; } = 0;
+
     public int? ModelId { get; set; }
     
     public OrigamiModel? OrigamiModel { get; set; }

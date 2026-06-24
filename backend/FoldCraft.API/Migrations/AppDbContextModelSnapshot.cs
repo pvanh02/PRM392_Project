@@ -69,6 +69,37 @@ namespace FoldCraft.API.Migrations
                     b.ToTable("FoldingSteps");
                 });
 
+            modelBuilder.Entity("FoldCraft.API.Models.MemoryReaction", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("MemoryId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ReactionType")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MemoryId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("MemoryReactions");
+                });
+
             modelBuilder.Entity("FoldCraft.API.Models.OrigamiModel", b =>
                 {
                     b.Property<int>("Id")
@@ -163,9 +194,21 @@ namespace FoldCraft.API.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int>("HahasCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("HeartsCount")
+                        .HasColumnType("int");
+
                     b.Property<string>("ImageUrl")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsPublic")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("LikesCount")
+                        .HasColumnType("int");
 
                     b.Property<int?>("ModelId")
                         .HasColumnType("int");
@@ -174,6 +217,9 @@ namespace FoldCraft.API.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("SadsCount")
+                        .HasColumnType("int");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -220,6 +266,25 @@ namespace FoldCraft.API.Migrations
                         .IsRequired();
 
                     b.Navigation("OrigamiModel");
+                });
+
+            modelBuilder.Entity("FoldCraft.API.Models.MemoryReaction", b =>
+                {
+                    b.HasOne("FoldCraft.API.Models.UserMemory", "UserMemory")
+                        .WithMany()
+                        .HasForeignKey("MemoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("FoldCraft.API.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("User");
+
+                    b.Navigation("UserMemory");
                 });
 
             modelBuilder.Entity("FoldCraft.API.Models.UserMemory", b =>

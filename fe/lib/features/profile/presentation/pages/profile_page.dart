@@ -14,6 +14,10 @@ class ProfilePage extends StatefulWidget {
 class _ProfilePageState extends State<ProfilePage> {
   Map<String, dynamic>? _userData;
   bool _isLoading = true;
+  
+  int _completedCount = 0;
+  String _totalTime = '0h';
+  String _title = 'Học việc';
 
   @override
   void initState() {
@@ -23,10 +27,29 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _fetchUserData() async {
     try {
-      final response = await ApiClient().dio.get('/user/me');
+      final responses = await Future.wait([
+        ApiClient().dio.get('/user/me'),
+        ApiClient().dio.get('/recap/my-recap')
+      ]);
+
+      final userData = responses[0].data;
+      final List<dynamic> recaps = responses[1].data;
+
+      int count = recaps.length;
+      String title = 'Học việc';
+      if (count >= 15) {
+        title = 'Nghệ nhân';
+      } else if (count >= 5) title = 'Thợ gấp';
+
+      double hours = (count * 15) / 60.0;
+      String timeStr = hours > 0 ? '${hours.toStringAsFixed(1)}h' : '0h';
+
       if (mounted) {
         setState(() {
-          _userData = response.data;
+          _userData = userData;
+          _completedCount = count;
+          _title = title;
+          _totalTime = timeStr;
           _isLoading = false;
         });
       }
@@ -119,7 +142,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   _buildStatCard(
                     context,
                     title: 'Đã hoàn thành',
-                    value: '14',
+                    value: '$_completedCount',
                     icon: Icons.check_circle_outline,
                     iconColor: AppColors.success,
                   ),
@@ -127,7 +150,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   _buildStatCard(
                     context,
                     title: 'Thời gian gấp',
-                    value: '3.5h',
+                    value: _totalTime,
                     icon: Icons.access_time,
                     iconColor: AppColors.warning,
                   ),
@@ -135,7 +158,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   _buildStatCard(
                     context,
                     title: 'Danh hiệu',
-                    value: 'Học việc',
+                    value: _title,
                     icon: Icons.workspace_premium_outlined,
                     iconColor: AppColors.primaryContainer,
                   ),
