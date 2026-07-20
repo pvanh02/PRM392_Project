@@ -69,6 +69,33 @@ namespace FoldCraft.API.Migrations
                     b.ToTable("FoldingSteps");
                 });
 
+            modelBuilder.Entity("FoldCraft.API.Models.Follow", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("FollowerId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FollowingId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FollowingId");
+
+                    b.HasIndex("FollowerId", "FollowingId")
+                        .IsUnique();
+
+                    b.ToTable("Follows");
+                });
+
             modelBuilder.Entity("FoldCraft.API.Models.MemoryReaction", b =>
                 {
                     b.Property<int>("Id")
@@ -238,6 +265,35 @@ namespace FoldCraft.API.Migrations
                     b.ToTable("UserMemories");
                 });
 
+            modelBuilder.Entity("FoldCraft.API.Models.UserProgress", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CurrentStepIndex")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ModelId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ModelId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("UserProgresses");
+                });
+
             modelBuilder.Entity("FoldCraft.API.Models.Bookmark", b =>
                 {
                     b.HasOne("FoldCraft.API.Models.OrigamiModel", "OrigamiModel")
@@ -268,6 +324,25 @@ namespace FoldCraft.API.Migrations
                     b.Navigation("OrigamiModel");
                 });
 
+            modelBuilder.Entity("FoldCraft.API.Models.Follow", b =>
+                {
+                    b.HasOne("FoldCraft.API.Models.User", "Follower")
+                        .WithMany()
+                        .HasForeignKey("FollowerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("FoldCraft.API.Models.User", "Following")
+                        .WithMany()
+                        .HasForeignKey("FollowingId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Follower");
+
+                    b.Navigation("Following");
+                });
+
             modelBuilder.Entity("FoldCraft.API.Models.MemoryReaction", b =>
                 {
                     b.HasOne("FoldCraft.API.Models.UserMemory", "UserMemory")
@@ -296,6 +371,25 @@ namespace FoldCraft.API.Migrations
 
                     b.HasOne("FoldCraft.API.Models.User", "User")
                         .WithMany("UserMemories")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("OrigamiModel");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("FoldCraft.API.Models.UserProgress", b =>
+                {
+                    b.HasOne("FoldCraft.API.Models.OrigamiModel", "OrigamiModel")
+                        .WithMany()
+                        .HasForeignKey("ModelId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("FoldCraft.API.Models.User", "User")
+                        .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();

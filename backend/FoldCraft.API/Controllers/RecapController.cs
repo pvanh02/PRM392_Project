@@ -114,6 +114,9 @@ public class RecapController : ControllerBase
 
         foreach (var memory in memories)
         {
+            if (memory.Title == "Hành trình sáng tạo" || memory.Month == "Tổng kết")
+                continue;
+
             // Resolve image urls if it's an origami model
             if (memory.OrigamiModel != null)
             {
@@ -121,14 +124,14 @@ public class RecapController : ControllerBase
             }
 
             var imageUrl = memory.ImageUrl;
-            if (!string.IsNullOrEmpty(imageUrl))
+            if (!string.IsNullOrWhiteSpace(imageUrl) && imageUrl != "[]")
             {
                 if (imageUrl.StartsWith("["))
                 {
                     try
                     {
                         var urls = System.Text.Json.JsonSerializer.Deserialize<List<string>>(imageUrl);
-                        if (urls != null)
+                        if (urls != null && urls.Count > 0)
                         {
                             allImageUrls.AddRange(urls);
                         }
@@ -143,11 +146,9 @@ public class RecapController : ControllerBase
                     allImageUrls.Add(imageUrl);
                 }
             }
-            else if (memory.OrigamiModel != null && !string.IsNullOrEmpty(memory.OrigamiModel.ImageUrl))
-            {
-                allImageUrls.Add(memory.OrigamiModel.ImageUrl);
-            }
         }
+
+        allImageUrls = allImageUrls.Distinct().ToList();
 
         if (allImageUrls.Count == 0)
         {

@@ -52,18 +52,20 @@ class _SuccessCameraPageState extends State<SuccessCameraPage> with SingleTicker
     });
   }
 
-  Future<void> _saveSequence(OrigamiModel model) async {
-    if (_capturedImages.isEmpty) return;
+  Future<void> _saveSequence(OrigamiModel model, {bool skipPhoto = false}) async {
+    if (_capturedImages.isEmpty && !skipPhoto) return;
     try {
       await ApiClient().dio.post('/usermemory', data: {
-        'origamiModelId': int.tryParse(model.id) ?? 0,
+        'modelId': int.tryParse(model.id) ?? 0,
+        'title': model.title,
+        'description': 'Hoàn thành mẫu gấp ${model.title}',
         'imageUrls': _capturedImages,
       });
     } catch (e) {
       print("Error saving memory: $e");
     }
 
-    if (mounted) {
+    if (mounted && !skipPhoto) {
       setState(() {
         _photoCaptured = true;
       });
@@ -353,8 +355,11 @@ class _SuccessCameraPageState extends State<SuccessCameraPage> with SingleTicker
                       // Skip camera link
                       if (!_photoCaptured)
                         TextButton(
-                          onPressed: () {
-                            Navigator.of(context).pushNamedAndRemoveUntil('/home', (route) => false);
+                          onPressed: () async {
+                            await _saveSequence(model, skipPhoto: true);
+                            if (context.mounted) {
+                              Navigator.of(context).pushNamedAndRemoveUntil('/home', (route) => false);
+                            }
                           },
                           child: const Text(
                             'Bỏ qua & Về trang chủ',

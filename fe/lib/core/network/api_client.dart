@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'auth_interceptor.dart';
 
 class ApiClient {
@@ -9,9 +10,14 @@ class ApiClient {
     return _instance;
   }
 
+  // Trên Web (Edge/Chrome): dùng localhost
+  // Trên Android Emulator: dùng 10.0.2.2 (alias đặc biệt trỏ về host machine)
+  static String get baseUrl =>
+      kIsWeb ? 'http://localhost:5159/api' : 'http://10.0.2.2:5159/api';
+
   ApiClient._internal() {
     dio = Dio(BaseOptions(
-      baseUrl: 'http://10.0.2.2:5159/api',
+      baseUrl: baseUrl,
       connectTimeout: const Duration(seconds: 15),
       receiveTimeout: const Duration(seconds: 15),
       headers: {
@@ -26,7 +32,7 @@ class ApiClient {
     // To be perfectly safe, let's create a dedicated dio instance for refreshing tokens inside the interceptor.
     
     final refreshDio = Dio(BaseOptions(
-      baseUrl: 'http://10.0.2.2:5159/api',
+      baseUrl: baseUrl,
       connectTimeout: const Duration(seconds: 15),
     ));
 

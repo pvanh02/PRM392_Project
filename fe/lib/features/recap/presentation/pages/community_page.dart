@@ -64,6 +64,7 @@ class _CommunityPageState extends State<CommunityPage> {
             final old = _feed[index];
             _feed[index] = RecapMemoryItem(
               id: old.id,
+              modelId: old.modelId,
               month: old.month,
               title: old.title,
               subtitle: old.subtitle,
@@ -73,6 +74,7 @@ class _CommunityPageState extends State<CommunityPage> {
               sadsCount: sads,
               hahasCount: hahas,
               isPublic: old.isPublic,
+              hasCustomPhoto: old.hasCustomPhoto,
               user: old.user,
             ); 
           }
@@ -205,16 +207,32 @@ class _CommunityPageState extends State<CommunityPage> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             ListTile(
-                              leading: CircleAvatar(
-                                backgroundColor: AppColors.primaryContainer,
-                                child: Text(
-                                  item.user?['username']?.toString().substring(0, 1).toUpperCase() ?? 'U',
-                                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                              leading: GestureDetector(
+                                onTap: () {
+                                  final username = item.user?['username'];
+                                  if (username != null) {
+                                    Navigator.pushNamed(context, '/user-profile', arguments: username);
+                                  }
+                                },
+                                child: CircleAvatar(
+                                  backgroundColor: AppColors.primaryContainer,
+                                  child: Text(
+                                    item.user?['username']?.toString().substring(0, 1).toUpperCase() ?? 'U',
+                                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                                  ),
                                 ),
                               ),
-                              title: Text(
-                                item.user?['username'] ?? 'Người dùng',
-                                style: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.bold, color: AppColors.primary),
+                              title: GestureDetector(
+                                onTap: () {
+                                  final username = item.user?['username'];
+                                  if (username != null) {
+                                    Navigator.pushNamed(context, '/user-profile', arguments: username);
+                                  }
+                                },
+                                child: Text(
+                                  item.user?['username'] ?? 'Người dùng',
+                                  style: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.bold, color: AppColors.primary),
+                                ),
                               ),
                               subtitle: Text(
                                 item.month,
@@ -333,6 +351,14 @@ class _AutoPlaySequenceState extends State<AutoPlaySequence> with SingleTickerPr
     _controller.addListener(() {
       setState(() {});
     });
+  }
+
+  @override
+  void didUpdateWidget(AutoPlaySequence oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.imageUrls.length != widget.imageUrls.length) {
+      _controller.duration = Duration(seconds: widget.imageUrls.length * 2);
+    }
   }
 
   @override

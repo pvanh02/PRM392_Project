@@ -15,6 +15,8 @@ public class AppDbContext : DbContext
     public DbSet<Bookmark> Bookmarks { get; set; }
     public DbSet<UserMemory> UserMemories { get; set; }
     public DbSet<MemoryReaction> MemoryReactions { get; set; }
+    public DbSet<UserProgress> UserProgresses { get; set; }
+    public DbSet<Follow> Follows { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -68,5 +70,38 @@ public class AppDbContext : DbContext
             .WithMany()
             .HasForeignKey(mr => mr.UserId)
             .OnDelete(DeleteBehavior.NoAction);
+
+        // UserProgress - User (Many-to-One)
+        modelBuilder.Entity<UserProgress>()
+            .HasOne(up => up.User)
+            .WithMany()
+            .HasForeignKey(up => up.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // UserProgress - OrigamiModel (Many-to-One)
+        modelBuilder.Entity<UserProgress>()
+            .HasOne(up => up.OrigamiModel)
+            .WithMany()
+            .HasForeignKey(up => up.ModelId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // Follow - Follower (Many-to-One)
+        modelBuilder.Entity<Follow>()
+            .HasOne(f => f.Follower)
+            .WithMany()
+            .HasForeignKey(f => f.FollowerId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // Follow - Following (Many-to-One)
+        modelBuilder.Entity<Follow>()
+            .HasOne(f => f.Following)
+            .WithMany()
+            .HasForeignKey(f => f.FollowingId)
+            .OnDelete(DeleteBehavior.NoAction);
+
+        // Unique index: a user can only follow another user once
+        modelBuilder.Entity<Follow>()
+            .HasIndex(f => new { f.FollowerId, f.FollowingId })
+            .IsUnique();
     }
 }

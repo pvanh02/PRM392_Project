@@ -163,6 +163,23 @@ namespace FoldCraft.API.Controllers
             });
         }
 
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> DeleteMemory(int id)
+        {
+            var userIdStr = User.FindFirstValue("UserId");
+            if (string.IsNullOrEmpty(userIdStr) || !int.TryParse(userIdStr, out var userId))
+                return Unauthorized();
+
+            var memory = await _context.UserMemories.FindAsync(id);
+            if (memory == null || memory.UserId != userId)
+                return NotFound("Memory not found or you don't own it");
+
+            _context.UserMemories.Remove(memory);
+            await _context.SaveChangesAsync();
+
+            return Ok(new { message = "Memory deleted successfully" });
+        }
+
         [HttpGet("{id}/reactions")]
         [AllowAnonymous]
         public async Task<IActionResult> GetMemoryReactions(int id)

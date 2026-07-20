@@ -11,6 +11,8 @@ import 'features/origami/presentation/pages/model_details_page.dart';
 import 'features/origami/presentation/pages/process_view_page.dart';
 import 'features/origami/presentation/pages/success_camera_page.dart';
 import 'features/recap/presentation/pages/recap_page.dart';
+import 'features/profile/presentation/pages/user_profile_page.dart';
+import 'features/profile/presentation/pages/post_detail_page.dart';
 import 'features/auth/presentation/providers/auth_provider.dart';
 
 void main() {
@@ -58,6 +60,10 @@ class FoldCraftApp extends StatelessWidget {
             return MaterialPageRoute(builder: (_) => const SuccessCameraPage(), settings: settings);
           case '/recap':
             return MaterialPageRoute(builder: (_) => const RecapPage(), settings: settings);
+          case '/user-profile':
+            return MaterialPageRoute(builder: (_) => const UserProfilePage(), settings: settings);
+          case '/post-detail':
+            return MaterialPageRoute(builder: (_) => const PostDetailPage(), settings: settings);
           default:
             return MaterialPageRoute(
               builder: (_) => const Scaffold(

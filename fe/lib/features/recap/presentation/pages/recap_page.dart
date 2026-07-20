@@ -9,6 +9,7 @@ import 'dart:convert';
 
 class RecapMemoryItem {
   final int id;
+  final int? modelId;
   final String month;
   final String title;
   final String subtitle;
@@ -18,10 +19,12 @@ class RecapMemoryItem {
   final int sadsCount;
   final int hahasCount;
   final bool isPublic;
+  final bool hasCustomPhoto;
   final Map<String, dynamic>? user;
 
   const RecapMemoryItem({
     required this.id,
+    this.modelId,
     required this.month,
     required this.title,
     required this.subtitle,
@@ -31,6 +34,7 @@ class RecapMemoryItem {
     this.sadsCount = 0,
     this.hahasCount = 0,
     this.isPublic = false,
+    this.hasCustomPhoto = true,
     this.user,
   });
 
@@ -48,26 +52,37 @@ class RecapMemoryItem {
     final origami = json['origamiModel'] as Map<String, dynamic>?;
     
     List<String> parsedUrls = [];
-    String? rawImg = json['imageUrl'] ?? origami?['imageUrl'];
-    if (rawImg != null && rawImg.isNotEmpty) {
+    String? rawImg = json['imageUrl'];
+    bool hasCustom = false;
+    if (rawImg != null && rawImg.isNotEmpty && rawImg != '[]') {
       if (rawImg.startsWith('[')) {
         try {
           final List<dynamic> decoded = jsonDecode(rawImg);
-          parsedUrls = decoded.map((e) => e.toString()).toList();
+          parsedUrls = decoded.map((e) => e.toString()).where((u) => u.isNotEmpty && u != '[]').toList();
+          if (parsedUrls.isNotEmpty) hasCustom = true;
         } catch (_) {
           parsedUrls = [rawImg];
+          hasCustom = true;
         }
       } else {
         parsedUrls = [rawImg];
+        hasCustom = true;
       }
     }
 
+    parsedUrls = parsedUrls.toSet().toList();
+
     if (parsedUrls.isEmpty) {
-      parsedUrls = ['https://images.unsplash.com/photo-1572945281704-75228ae7f13b?auto=format&fit=crop&q=80&w=800'];
+      if (origami?['imageUrl'] != null && origami!['imageUrl'].toString().isNotEmpty) {
+        parsedUrls = [origami['imageUrl'].toString()];
+      } else {
+        parsedUrls = ['https://images.unsplash.com/photo-1572945281704-75228ae7f13b?auto=format&fit=crop&q=80&w=800'];
+      }
     }
 
     return RecapMemoryItem(
       id: json['id'] ?? 0,
+      modelId: json['modelId'] as int?,
       month: monthStr,
       title: origami?['title'] ?? json['title'] ?? 'Tác phẩm',
       subtitle: origami?['difficulty'] != null ? 'Độ khó: ${origami!['difficulty']}' : (json['description'] ?? 'Tác phẩm gấp giấy'),
@@ -77,6 +92,7 @@ class RecapMemoryItem {
       sadsCount: json['sadsCount'] ?? 0,
       hahasCount: json['hahasCount'] ?? 0,
       isPublic: json['isPublic'] ?? false,
+      hasCustomPhoto: hasCustom,
       user: json['user'] as Map<String, dynamic>?,
     );
   }
@@ -132,7 +148,7 @@ class _RecapPageState extends State<RecapPage> with SingleTickerProviderStateMix
           _startPlay();
         }
       }
-    } on DioException catch (e) {
+    } on DioException {
       print("Lỗi tải dữ liệu Recap: \${e.message}");
     }
   }
@@ -143,7 +159,23 @@ class _RecapPageState extends State<RecapPage> with SingleTickerProviderStateMix
     super.dispose();
   }
 
+  // Lọc chỉ lấy ảnh kỷ niệm, loại bỏ trùng lặp theo mẫu gấp (giữ bản mới nhất)
+  List<RecapMemoryItem> get _videoRecapMemories {
+    final filtered = _memories
+        .where((m) => m.hasCustomPhoto && m.title != "Hành trình sáng tạo")
+        .toList();
+    
+    // Deduplicate: giữ bản ghi mới nhất cho mỗi mẫu gấp (theo title)
+    // Vì danh sách đã sắp xếp theo thời gian từ API, bản ghi sau sẽ ghi đè bản cũ
+    final Map<String, RecapMemoryItem> uniqueByTitle = {};
+    for (final m in filtered) {
+      uniqueByTitle[m.title] = m; // bản ghi sau (mới hơn) ghi đè bản cũ
+    }
+    return uniqueByTitle.values.toList();
+  }
+
   void _startPlay() {
+    if (_videoRecapMemories.isEmpty || _videoRecapMemories.length < 2) return;
     _progressController.forward(from: 0.0);
     setState(() {
       _isPlaying = true;
@@ -158,6 +190,7 @@ class _RecapPageState extends State<RecapPage> with SingleTickerProviderStateMix
   }
 
   void _resumePlay() {
+    if (_videoRecapMemories.isEmpty || _videoRecapMemories.length < 2) return;
     _progressController.forward();
     setState(() {
       _isPlaying = true;
@@ -165,7 +198,8 @@ class _RecapPageState extends State<RecapPage> with SingleTickerProviderStateMix
   }
 
   void _nextStory() {
-    if (_currentIndex < _memories.length - 1) {
+    if (_videoRecapMemories.isEmpty || _videoRecapMemories.length < 2) return;
+    if (_currentIndex < _videoRecapMemories.length - 1) {
       setState(() {
         _currentIndex++;
       });
@@ -180,6 +214,7 @@ class _RecapPageState extends State<RecapPage> with SingleTickerProviderStateMix
   }
 
   void _previousStory() {
+    if (_videoRecapMemories.isEmpty || _videoRecapMemories.length < 2) return;
     if (_currentIndex > 0) {
       setState(() {
         _currentIndex--;
@@ -188,7 +223,7 @@ class _RecapPageState extends State<RecapPage> with SingleTickerProviderStateMix
     } else {
       // Go to last slide
       setState(() {
-        _currentIndex = _memories.length - 1;
+        _currentIndex = _videoRecapMemories.length - 1;
       });
       _startPlay();
     }
@@ -210,8 +245,45 @@ class _RecapPageState extends State<RecapPage> with SingleTickerProviderStateMix
     }
   }
 
+  bool _validateRecapAvailable() {
+    if (_videoRecapMemories.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Row(
+            children: [
+              Icon(Icons.error_outline, color: Colors.white),
+              SizedBox(width: 8),
+              Expanded(child: Text('Bạn chưa có ảnh chụp kỷ niệm nào để tạo hoặc chia sẻ Video Recap!')),
+            ],
+          ),
+          backgroundColor: Colors.red,
+          duration: Duration(seconds: 3),
+        ),
+      );
+      return false;
+    }
+    if (_videoRecapMemories.length < 2) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Row(
+            children: [
+              Icon(Icons.info_outline, color: Colors.white),
+              SizedBox(width: 8),
+              Expanded(child: Text('Cần ít nhất 2 ảnh chụp kỷ niệm để tạo thành thước phim Video Recap! Hiện bạn chỉ có 1 ảnh.')),
+            ],
+          ),
+          backgroundColor: AppColors.warning,
+          duration: Duration(seconds: 3),
+        ),
+      );
+      return false;
+    }
+    return true;
+  }
+
   // Simulate downloading the recap video
   void _startDownload() {
+    if (!_validateRecapAvailable()) return;
     _pausePlay();
     setState(() {
       _isDownloading = true;
@@ -253,6 +325,7 @@ class _RecapPageState extends State<RecapPage> with SingleTickerProviderStateMix
   }
 
   void _shareRecap() {
+    if (!_validateRecapAvailable()) return;
     _pausePlay();
     showDialog(
       context: context,
@@ -288,7 +361,7 @@ class _RecapPageState extends State<RecapPage> with SingleTickerProviderStateMix
                 if (mounted) {
                   scaffoldMessenger.showSnackBar(
                     const SnackBar(
-                      content: Text('Đã chia sẻ thành quả của bạn lên cộng đồng!'),
+                      content: Text('Đã chia sẻ thước phim nhìn lại hành trình lên cộng đồng!'),
                       backgroundColor: AppColors.success,
                     ),
                   );
@@ -389,263 +462,265 @@ class _RecapPageState extends State<RecapPage> with SingleTickerProviderStateMix
                       maxWidth: 450,
                       maxHeight: size.height * 0.5,
                     ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(24.0),
-                      child: Stack(
-                        children: [
-                          // Story Image with Ken Burns zoom scale effect
-                          GestureDetector(
-                            onTapUp: (details) => _handleTap(details, size.width),
-                            onLongPress: _pausePlay,
-                            onLongPressEnd: (_) => _resumePlay(),
-                            child: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                Transform.scale(
-                                  scale: 1.0 + (_progressController.value * 0.12),
-                                  child: Image.network(
-                                    _memories[_currentIndex].imageUrls[(_progressController.value * _memories[_currentIndex].imageUrls.length).floor().clamp(0, _memories[_currentIndex].imageUrls.length - 1)],
-                                    fit: BoxFit.cover,
-                                    loadingBuilder: (context, child, progress) {
-                                      if (progress == null) return child;
-                                      return Container(
-                                        color: Colors.black12,
-                                        child: const Center(
-                                          child: CircularProgressIndicator(
-                                            valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                    errorBuilder: (context, error, stackTrace) {
-                                      return Container(
-                                        color: Colors.grey[300],
-                                        child: const Icon(Icons.broken_image, size: 64, color: Colors.grey),
-                                      );
-                                    },
-                                  ),
-                                ),
-                                // Gradient shading for readability
-                                Container(
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                      colors: [
-                                        Colors.black.withOpacity(0.4),
-                                        Colors.transparent,
-                                        Colors.transparent,
-                                        Colors.black.withOpacity(0.65),
-                                      ],
-                                      stops: const [0.0, 0.2, 0.7, 1.0],
-                                    ),
-                                  ),
-                                ),
-                              ],
+                    child: _videoRecapMemories.isEmpty
+                        ? Container(
+                            decoration: BoxDecoration(
+                              color: AppColors.surfaceContainerLowest,
+                              borderRadius: BorderRadius.circular(24.0),
+                              border: Border.all(color: AppColors.outlineVariant.withOpacity(0.3)),
                             ),
-                          ),
-
-                          // Progress Bar Indicators at top
-                          Positioned(
-                            top: 16,
-                            left: 12,
-                            right: 12,
-                            child: Row(
-                              children: List.generate(
-                                _memories.length,
-                                (index) => Expanded(
-                                  child: Container(
-                                    height: 3,
-                                    margin: const EdgeInsets.symmetric(horizontal: 2.0),
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(10),
-                                      color: Colors.white.withOpacity(0.35),
+                            padding: const EdgeInsets.all(24.0),
+                            child: const Center(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.videocam_off, size: 48, color: AppColors.onSurfaceVariant),
+                                  SizedBox(height: 16),
+                                  Text(
+                                    'Chưa có ảnh chụp kỷ niệm cho Video Recap',
+                                    style: TextStyle(
+                                      fontFamily: 'Outfit',
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.primary,
                                     ),
-                                    child: LayoutBuilder(
-                                      builder: (context, constraints) {
-                                        double progressWidth = 0.0;
-                                        if (index < _currentIndex) {
-                                          progressWidth = constraints.maxWidth;
-                                        } else if (index == _currentIndex) {
-                                          progressWidth = constraints.maxWidth * _progressController.value;
-                                        }
-                                        return Align(
-                                          alignment: Alignment.centerLeft,
-                                          child: Container(
-                                            width: progressWidth,
-                                            height: 3,
-                                            decoration: BoxDecoration(
-                                              borderRadius: BorderRadius.circular(10),
-                                              color: Colors.white,
-                                            ),
-                                          ),
-                                        );
-                                      },
-                                    ),
+                                    textAlign: TextAlign.center,
                                   ),
-                                ),
+                                  SizedBox(height: 8),
+                                  Text(
+                                    'Các mẫu gấp hoàn thành không có ảnh chụp vẫn được lưu trọn vẹn trong lịch sử gấp giấy của bạn.',
+                                    style: TextStyle(
+                                      fontFamily: 'Outfit',
+                                      fontSize: 13,
+                                      color: AppColors.onSurfaceVariant,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ],
                               ),
                             ),
-                          ),
-
-                          // Center Control Overlay (Play/Pause indicator and month/text)
-                          Positioned(
-                            bottom: 24,
-                            left: 20,
-                            right: 20,
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
+                          )
+                        : ClipRRect(
+                            borderRadius: BorderRadius.circular(24.0),
+                            child: Stack(
                               children: [
-                                // Play/Pause Action Button
-                                Container(
-                                  decoration: BoxDecoration(
-                                    color: Colors.white24,
-                                    borderRadius: BorderRadius.circular(50),
-                                    border: Border.all(color: Colors.white30),
+                                // Story Image with Ken Burns zoom scale effect
+                                GestureDetector(
+                                  onTapUp: (details) => _handleTap(details, size.width),
+                                  onLongPress: _pausePlay,
+                                  onLongPressEnd: (_) => _resumePlay(),
+                                  child: Stack(
+                                    fit: StackFit.expand,
+                                    children: [
+                                      Transform.scale(
+                                        scale: 1.0 + (_progressController.value * 0.12),
+                                        child: Image.network(
+                                          (() {
+                                            final currentStory = _videoRecapMemories[_currentIndex.clamp(0, _videoRecapMemories.length - 1)];
+                                            final imgIndex = (_progressController.value * currentStory.imageUrls.length).floor().clamp(0, currentStory.imageUrls.length - 1);
+                                            return currentStory.imageUrls[imgIndex];
+                                          })(),
+                                          fit: BoxFit.cover,
+                                          loadingBuilder: (context, child, progress) {
+                                            if (progress == null) return child;
+                                            return Container(
+                                              color: Colors.black12,
+                                              child: const Center(
+                                                child: CircularProgressIndicator(
+                                                  valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+                                                ),
+                                              ),
+                                            );
+                                          },
+                                          errorBuilder: (context, error, stackTrace) {
+                                            return Container(
+                                              color: Colors.grey[300],
+                                              child: const Icon(Icons.broken_image, size: 64, color: Colors.grey),
+                                            );
+                                          },
+                                        ),
+                                      ),
+                                      // Gradient shading for readability
+                                      Container(
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topCenter,
+                                            end: Alignment.bottomCenter,
+                                            colors: [
+                                              Colors.black.withOpacity(0.4),
+                                              Colors.transparent,
+                                              Colors.transparent,
+                                              Colors.black.withOpacity(0.65),
+                                            ],
+                                            stops: const [0.0, 0.2, 0.7, 1.0],
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                  child: IconButton(
-                                    iconSize: 32,
-                                    icon: Icon(
-                                      _isPlaying ? Icons.pause : Icons.play_arrow,
-                                      color: Colors.white,
+                                ),
+
+                                // Progress Bar Indicators at top
+                                Positioned(
+                                  top: 16,
+                                  left: 12,
+                                  right: 12,
+                                  child: Row(
+                                    children: List.generate(
+                                      _videoRecapMemories.length,
+                                      (index) => Expanded(
+                                        child: Container(
+                                          height: 3,
+                                          margin: const EdgeInsets.symmetric(horizontal: 2.0),
+                                          decoration: BoxDecoration(
+                                            borderRadius: BorderRadius.circular(10),
+                                            color: Colors.white.withOpacity(0.35),
+                                          ),
+                                          child: LayoutBuilder(
+                                            builder: (context, constraints) {
+                                              double progressWidth = 0.0;
+                                              if (index < _currentIndex) {
+                                                progressWidth = constraints.maxWidth;
+                                              } else if (index == _currentIndex) {
+                                                progressWidth = constraints.maxWidth * _progressController.value;
+                                              }
+                                              return Align(
+                                                alignment: Alignment.centerLeft,
+                                                child: Container(
+                                                  width: progressWidth,
+                                                  height: 3,
+                                                  decoration: BoxDecoration(
+                                                    borderRadius: BorderRadius.circular(10),
+                                                    color: Colors.white,
+                                                  ),
+                                                ),
+                                              );
+                                            },
+                                          ),
+                                        ),
+                                      ),
                                     ),
-                                    onPressed: () {
-                                      if (_isPlaying) {
-                                        _pausePlay();
-                                      } else {
-                                        _resumePlay();
-                                      }
-                                    },
                                   ),
                                 ),
-                                const SizedBox(height: 16),
-                                Text(
-                                  _memories[_currentIndex].month,
-                                  style: const TextStyle(
-                                    fontFamily: 'Outfit',
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white,
+
+                                // Center Control Overlay (Play/Pause indicator and month/text)
+                                Positioned(
+                                  bottom: 24,
+                                  left: 20,
+                                  right: 20,
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      // Play/Pause Action Button
+                                      Container(
+                                        decoration: BoxDecoration(
+                                          color: Colors.white24,
+                                          borderRadius: BorderRadius.circular(50),
+                                          border: Border.all(color: Colors.white30),
+                                        ),
+                                        child: IconButton(
+                                          iconSize: 32,
+                                          icon: Icon(
+                                            _isPlaying ? Icons.pause : Icons.play_arrow,
+                                            color: Colors.white,
+                                          ),
+                                          onPressed: () {
+                                            if (_isPlaying) {
+                                              _pausePlay();
+                                            } else {
+                                              _resumePlay();
+                                            }
+                                          },
+                                        ),
+                                      ),
+                                      const SizedBox(height: 16),
+                                      Text(
+                                        _videoRecapMemories[_currentIndex.clamp(0, _videoRecapMemories.length - 1)].month,
+                                        style: const TextStyle(
+                                          fontFamily: 'Outfit',
+                                          fontSize: 22,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        _videoRecapMemories[_currentIndex.clamp(0, _videoRecapMemories.length - 1)].subtitle,
+                                        style: const TextStyle(
+                                          fontFamily: 'Outfit',
+                                          fontSize: 14,
+                                          color: Color(0xE6FFFFFF),
+                                        ),
+                                        textAlign: TextAlign.center,
+                                      ),
+                                    ],
                                   ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  _memories[_currentIndex].subtitle,
-                                  style: const TextStyle(
-                                    fontFamily: 'Outfit',
-                                    fontSize: 14,
-                                    color: Color(0xE6FFFFFF),
-                                  ),
-                                  textAlign: TextAlign.center,
                                 ),
                               ],
                             ),
                           ),
-                        ],
-                      ),
-                    ),
                   ),
                 ),
               ),
 
               const SizedBox(height: 20),
 
-              // Bento Style Grid
+              // Summary Stat Card
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20.0),
-                child: IntrinsicHeight(
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 24),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceContainerLowest,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: AppColors.outlineVariant.withOpacity(0.3)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.02),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
                   child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.all(16),
+                      Container(
+                        padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: AppColors.surfaceContainerLowest,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: AppColors.outlineVariant.withOpacity(0.3)),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.02),
-                              blurRadius: 10,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
+                          color: AppColors.primaryContainer.withOpacity(0.2),
+                          shape: BoxShape.circle,
                         ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.auto_awesome, color: AppColors.primary, size: 28),
-                            const SizedBox(height: 8),
-                            Text(
-                              '42',
-                              style: TextStyle(
-                                fontFamily: 'Outfit',
-                                fontSize: 24,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.primary,
-                              ),
-                            ),
-                            Text(
-                              'Tác phẩm hoàn thành',
-                              style: TextStyle(
-                                fontFamily: 'Outfit',
-                                fontSize: 11,
-                                color: AppColors.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
+                        child: const Icon(Icons.auto_awesome, color: AppColors.primary, size: 32),
                       ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceContainerLowest,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: AppColors.outlineVariant.withOpacity(0.3)),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.02),
-                              blurRadius: 10,
-                              offset: const Offset(0, 4),
+                      const SizedBox(width: 20),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${_memories.length}',
+                            style: const TextStyle(
+                              fontFamily: 'Outfit',
+                              fontSize: 32,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.primary,
                             ),
-                          ],
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.timer_outlined, color: AppColors.secondary, size: 28),
-                            const SizedBox(height: 8),
-                            Text(
-                              '128h',
-                              style: TextStyle(
-                                fontFamily: 'Outfit',
-                                fontSize: 24,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.secondary,
-                              ),
+                          ),
+                          const Text(
+                            'Tác phẩm hoàn thành',
+                            style: TextStyle(
+                              fontFamily: 'Outfit',
+                              fontSize: 13,
+                              color: AppColors.onSurfaceVariant,
                             ),
-                            Text(
-                              'Thời gian sáng tạo',
-                              style: TextStyle(
-                                fontFamily: 'Outfit',
-                                fontSize: 11,
-                                color: AppColors.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-
-              const SizedBox(height: 20),
 
               // Timeline milestones
               Padding(
@@ -754,6 +829,7 @@ class _RecapPageState extends State<RecapPage> with SingleTickerProviderStateMix
                   ],
                 ),
               ),
+      
 
               const SizedBox(height: 40),
             ],

@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 import 'package:project_prm/core/theme/app_colors.dart';
 import 'package:project_prm/core/network/api_client.dart';
 import 'package:project_prm/features/auth/presentation/providers/auth_provider.dart';
+import 'folding_history_page.dart';
+import 'user_info_page.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -197,19 +199,23 @@ class _ProfilePageState extends State<ProfilePage> {
                     _buildSettingsTile(
                       icon: Icons.history_edu,
                       title: 'Lịch sử gấp giấy',
-                      onTap: () {},
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const FoldingHistoryPage()),
+                        );
+                      },
                     ),
                     _buildDivider(),
                     _buildSettingsTile(
                       icon: Icons.person_outline,
                       title: 'Thông tin cá nhân',
-                      onTap: () {},
-                    ),
-                    _buildDivider(),
-                    _buildSettingsTile(
-                      icon: Icons.security_outlined,
-                      title: 'Bảo mật tài khoản',
-                      onTap: () {},
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const UserInfoPage()),
+                        );
+                      },
                     ),
                     _buildDivider(),
                     _buildSettingsTile(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:project_prm/core/theme/app_colors.dart';
+import 'package:project_prm/core/network/api_client.dart';
 import 'package:project_prm/features/bookmarks/presentation/providers/bookmark_provider.dart';
 
 class ProcessViewPage extends StatefulWidget {
@@ -12,6 +13,52 @@ class ProcessViewPage extends StatefulWidget {
 class _ProcessViewPageState extends State<ProcessViewPage> {
   int _currentStepIndex = 0;
   bool _isPlayingVideo = false;
+  bool _isLoadingProgress = true;
+  bool _initialized = false;
+  OrigamiModel? _model;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_initialized) {
+      _model = ModalRoute.of(context)!.settings.arguments as OrigamiModel;
+      _loadProgress();
+      _initialized = true;
+    }
+  }
+
+  Future<void> _loadProgress() async {
+    try {
+      final res = await ApiClient().dio.get('/userprogress/${_model!.id}');
+      if (res.statusCode == 200 && res.data['currentStepIndex'] != null) {
+        if (mounted) {
+          setState(() {
+            _currentStepIndex = res.data['currentStepIndex'] as int;
+            _isLoadingProgress = false;
+          });
+        }
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _isLoadingProgress = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _saveProgressAndExit() async {
+    try {
+      await ApiClient().dio.post('/userprogress', data: {
+        'modelId': int.tryParse(_model!.id) ?? 0,
+        'currentStepIndex': _currentStepIndex
+      });
+    } catch (_) {}
+    if (mounted) {
+      Navigator.pop(context); // close dialog
+      Navigator.pop(context); // close page
+    }
+  }
 
   void _onNextStep(OrigamiModel model, List<FoldingStep> steps) {
     if (_currentStepIndex < steps.length - 1) {
@@ -20,7 +67,10 @@ class _ProcessViewPageState extends State<ProcessViewPage> {
         _isPlayingVideo = false;
       });
     } else {
-      // Completed last step! Route to success camera view
+      // Completed last step! Clear progress and route to success camera view
+      try {
+        ApiClient().dio.delete('/userprogress/${model.id}');
+      } catch (_) {}
       Navigator.of(context).pushReplacementNamed('/success-camera', arguments: model);
     }
   }
@@ -37,13 +87,20 @@ class _ProcessViewPageState extends State<ProcessViewPage> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final model = ModalRoute.of(context)!.settings.arguments as OrigamiModel;
+    final model = _model!;
 
     final steps = model.foldingSteps ?? [];
     if (steps.isEmpty) {
       return Scaffold(
         appBar: AppBar(title: Text(model.title)),
         body: const Center(child: Text('Không có hướng dẫn chi tiết cho mẫu này.')),
+      );
+    }
+
+    if (_isLoadingProgress) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        body: const Center(child: CircularProgressIndicator(color: AppColors.primary)),
       );
     }
 
@@ -60,17 +117,14 @@ class _ProcessViewPageState extends State<ProcessViewPage> {
               context: context,
               builder: (c) => AlertDialog(
                 title: const Text('Thoát hướng dẫn?'),
-                content: const Text('Tiến trình gấp giấy của bạn sẽ không được lưu lại. Bạn chắc chắn muốn thoát?'),
+                content: const Text('Tiến trình gấp giấy của bạn sẽ được lưu lại để tiếp tục lần sau. Bạn chắc chắn muốn thoát?'),
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.pop(c),
                     child: const Text('Hủy'),
                   ),
                   TextButton(
-                    onPressed: () {
-                      Navigator.pop(c);
-                      Navigator.pop(context);
-                    },
+                    onPressed: _saveProgressAndExit,
                     child: const Text('Thoát', style: TextStyle(color: AppColors.error)),
                   ),
                 ],
